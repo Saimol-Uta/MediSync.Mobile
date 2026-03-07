@@ -3,10 +3,12 @@ import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
 import { ApiResponse, AuthResponse, LoginRequest, RegisterRequest } from '../models/interfaces';
+import { environment } from 'src/environments/environment';
+
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-    private apiUrl = 'http://localhost:5057/api';
+    private apiUrl = environment.apiUrl;
     private _user = signal<{ fullName: string; email: string; role: string } | null>(null);
     user = this._user.asReadonly();
     isAuthenticated = computed(() => !!this._user());

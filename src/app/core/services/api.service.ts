@@ -5,10 +5,12 @@ import {
     ApiResponse, Specialty, Doctor, AvailableDate, AvailableSlot,
     Appointment, CreateAppointmentRequest, PatientProfile, Notification
 } from '../models/interfaces';
+import { environment } from 'src/environments/environment';
+
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
-    private apiUrl = 'http://localhost:5057/api';
+    private apiUrl = environment.apiUrl;
 
     constructor(private http: HttpClient) { }
 
