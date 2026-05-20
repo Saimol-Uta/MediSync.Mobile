@@ -5,41 +5,44 @@ export interface ApiResponse<T> {
 }
 
 export interface LoginRequest {
-    email: string;
-    password: string;
+    correo: string;
+    contrasena: string;
 }
 
 export interface RegisterRequest {
-    email: string;
-    password: string;
-    confirmPassword: string;
-    fullName: string;
-    phone: string;
-    dateOfBirth: string;
-    gender: string;
-    address: string;
+    cedula: string;
+    nombres: string;
+    apellidos: string;
+    fechaNacimiento: string | Date;
+    genero: number;
+    telefono: string;
+    correo: string;
+    contrasena: string;
+    direccion: string;
 }
 
-export interface AuthResponse {
-    accessToken: string;
-    refreshToken: string;
-    fullName: string;
-    email: string;
-    role: string;
+export interface LoginResponse {
+    token: string;
+    idUsuario: number;
+    nombres: string;
+    rol: string;
+    debeCambiarContrasena: boolean;
 }
+
+export type AuthResponse = LoginResponse;
 
 export interface Specialty {
-    id: number;
+    idEspecialidad: number;
     name: string;
-    description: string;
+    codigo?: string | null;
 }
 
 export interface Doctor {
     id: number;
-    fullName: string;
-    specialtyName: string;
-    consultationCost: number;
-    licenseNumber: string;
+    nombre: string;
+    precio: number;
+    dias: string;
+    horarios: AvailableSlot[];
 }
 
 export interface AvailableDate {
@@ -48,31 +51,54 @@ export interface AvailableDate {
 }
 
 export interface AvailableSlot {
-    startTime: string;
-    endTime: string;
-    isAvailable: boolean;
+    id: number;
+    hora: string;
+    estado: 'disponible' | 'ocupado' | 'bloqueado' | 'no_disponible';
+    seleccionado?: boolean;
 }
 
 export interface CreateAppointmentRequest {
-    doctorId: number;
-    appointmentDate: string;
-    startTime: string;
-    endTime: string;
-    paymentMethod: string;
-    notes?: string;
+    idPaciente: number;
+    idMedico: number;
+    idEspecialidad: number;
+    creadaPorMedico?: boolean | null;
+    fecha: string;
+    hora: string;
+    metodoPago?: string | null;
+    observacion?: string | null;
+}
+
+export interface CreateAppointmentResponse {
+    mensaje: string;
+    idCita: number;
+    idFactura: number;
+    numeroFactura: string;
 }
 
 export interface Appointment {
     id: number;
-    doctorName: string;
-    patientName: string;
-    specialtyName: string;
-    appointmentDate: string;
-    startTime: string;
-    endTime: string;
-    status: string;
-    notes: string;
-    consultationCost: number;
+    cedula: string;
+    medico: string;
+    especialidad: string;
+    fecha: string;
+    hora: string;
+    unidadMedica: string;
+    ubicacion: string;
+}
+
+export interface CancelAppointmentResponse {
+    mensaje: string;
+}
+
+export interface PatientInvoice {
+    id: number;
+    numeroFactura: string;
+    fechaEmision: string;
+    medico: string;
+    especialidad: string;
+    total: number;
+    estado: string;
+    anulada?: boolean;
 }
 
 export interface PatientProfile {

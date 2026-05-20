@@ -1,0 +1,158 @@
+<ion-header>
+    <ion-toolbar color="primary">
+        <ion-buttons slot="start" style="margin-left: 8px;">
+            <img src="assets/logo_Leones.png" alt="Club de Leones" style="width: 34px; height: 34px; object-fit: contain;" />
+        </ion-buttons>
+        <ion-title style="padding-inline-start: 8px;">Agendar Cita</ion-title>
+    </ion-toolbar>
+</ion-header>
+
+<ion-content class="medisync-page">
+    <div class="medisync-shell medisync-stack">
+        <section class="medisync-hero">
+            <div class="medisync-hero__header">
+                <div class="medisync-avatar">{{ step() }}</div>
+                <div>
+                    <p class="medisync-eyebrow">Agendar cita</p>
+                    <h1>Reserva tu consulta en pocos pasos.</h1>
+                </div>
+            </div>
+            <p class="medisync-hero__copy">Selecciona especialidad, fecha, medico y horario usando el mismo backend del
+                sistema web.</p>
+            <div class="medisync-chip-row">
+                <ion-chip class="medisync-pill">Paso {{ step() }} de 4</ion-chip>
+                <ion-chip class="medisync-pill">{{ selectedSpecialty()?.name || 'Especialidad' }}</ion-chip>
+                <ion-chip class="medisync-pill">{{ selectedDate || 'Sin fecha' }}</ion-chip>
+            </div>
+        </section>
+
+        @if (error()) { <ion-text color="danger">
+            <p class="medisync-alert">{{ error() }}</p>
+        </ion-text> }
+        @if (successMsg()) { <ion-text color="success">
+            <p class="medisync-alert">{{ successMsg() }}</p>
+        </ion-text> }
+
+        <ion-card>
+            <ion-card-header class="medisync-card__header">
+                <ion-card-title class="medisync-card__title">1. Especialidad</ion-card-title>
+                <p class="medisync-card__subtitle">Elige el motivo de tu consulta.</p>
+            </ion-card-header>
+            <ion-card-content>
+                <ion-list>
+                    @for (spec of specialties(); track spec.idEspecialidad) {
+                    <ion-item class="medisync-list-item"
+                        [color]="selectedSpecialty()?.idEspecialidad === spec.idEspecialidad ? 'primary' : ''"
+                        (click)="selectSpecialty(spec)" button [detail]="false">
+                        <ion-label>
+                            <h3>{{ spec.name }}</h3>
+                            @if (spec.codigo) { <p>{{ spec.codigo }}</p> }
+                        </ion-label>
+                    </ion-item>
+                    }
+                </ion-list>
+            </ion-card-content>
+        </ion-card>
+
+        @if (step() >= 2) {
+        <ion-card>
+            <ion-card-header class="medisync-card__header">
+                <ion-card-title class="medisync-card__title">2. Fecha</ion-card-title>
+                <p class="medisync-card__subtitle">Escoge una fecha y consulta la disponibilidad real del backend.</p>
+            </ion-card-header>
+            <ion-card-content>
+                <ion-item class="medisync-field-item">
+                    <ion-input label="Fecha" labelPlacement="stacked" type="date" [(ngModel)]="selectedDate"
+                        [min]="today" (ionChange)="loadAvailability()"></ion-input>
+                </ion-item>
+            </ion-card-content>
+        </ion-card>
+        }
+
+        @if (step() >= 3) {
+        <ion-card>
+            <ion-card-header class="medisync-card__header">
+                <ion-card-title class="medisync-card__title">3. Medico y horario</ion-card-title>
+                <p class="medisync-card__subtitle">Selecciona el profesional y la franja disponible.</p>
+            </ion-card-header>
+            <ion-card-content>
+                @if (loadingAvailability()) {
+                <div class="medisync-empty-state">
+                    <p>Cargando disponibilidad...</p>
+                </div>
+                } @else if (availability().length === 0) {
+                <div class="medisync-empty-state">
+                    <p>No hay disponibilidad para la fecha seleccionada.</p>
+                </div>
+                } @else {
+                <div class="medisync-list-stack">
+                    @for (doc of availability(); track doc.id) {
+                    <article class="medisync-list-item">
+                        <div class="medisync-list-item__icon">
+                            <ion-icon name="medical-outline"></ion-icon>
+                        </div>
+                        <div>
+                            <h3>{{ doc.nombre }}</h3>
+                            <p>{{ doc.dias }}</p>
+                            <small>Costo: ${{ doc.precio.toFixed(2) }}</small>
+                        </div>
+                        <ion-badge class="medisync-status"
+                            [color]="selectedDoctor()?.id === doc.id ? 'primary' : 'medium'">{{ doc.horarios.length }}
+                            turnos</ion-badge>
+                    </article>
+
+                    <div class="medisync-chip-row" style="margin-top: -0.25rem; margin-bottom: 0.75rem;">
+                        @for (slot of doc.horarios; track slot.id) {
+                        @if (slot.estado === 'disponible') {
+                        <ion-chip
+                            [color]="selectedDoctor()?.id === doc.id && selectedSlot()?.id === slot.id ? 'primary' : 'medium'"
+                            (click)="selectSlot(doc, slot)">
+                            <ion-label>{{ slot.hora }}</ion-label>
+                        </ion-chip>
+                        } @else {
+                        <ion-chip color="light">
+                            <ion-label>{{ slot.hora }} · {{ slot.estado }}</ion-label>
+                        </ion-chip>
+                        }
+                        }
+                    </div>
+                    }
+                </div>
+                }
+            </ion-card-content>
+        </ion-card>
+        }
+
+        @if (step() >= 4) {
+        <ion-card>
+            <ion-card-header class="medisync-card__header">
+                <ion-card-title class="medisync-card__title">4. Confirmar</ion-card-title>
+                <p class="medisync-card__subtitle">Revisa los datos antes de pagar y reservar.</p>
+            </ion-card-header>
+            <ion-card-content>
+                <p><strong>Especialidad:</strong> {{ selectedSpecialty()?.name }}</p>
+                <p><strong>Medico:</strong> {{ selectedDoctor()?.nombre }}</p>
+                <p><strong>Fecha:</strong> {{ formatDate(selectedDate) }}</p>
+                <p><strong>Hora:</strong> {{ selectedSlot()?.hora }}</p>
+                <p><strong>Costo:</strong> ${{ selectedDoctor()?.precio?.toFixed(2) }}</p>
+
+                <ion-item class="medisync-field-item">
+                    <ion-select label="Metodo de Pago" labelPlacement="stacked" [(ngModel)]="paymentMethod">
+                        <ion-select-option value="cash">Efectivo</ion-select-option>
+                        <ion-select-option value="card">Tarjeta</ion-select-option>
+                        <ion-select-option value="insurance">Seguro privado</ion-select-option>
+                    </ion-select>
+                </ion-item>
+                <ion-item class="medisync-field-item">
+                    <ion-textarea label="Notas" labelPlacement="stacked" [(ngModel)]="notes"
+                        placeholder="Motivo de consulta (opcional)"></ion-textarea>
+                </ion-item>
+
+                <ion-button expand="block" (click)="confirm()" [disabled]="loading()" class="medisync-action">
+                    @if (loading()) { <ion-spinner name="crescent"></ion-spinner> } @else { Confirmar y Pagar }
+                </ion-button>
+            </ion-card-content>
+        </ion-card>
+        }
+    </div>
+</ion-content>

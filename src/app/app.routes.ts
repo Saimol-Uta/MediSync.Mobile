@@ -13,7 +13,8 @@ export const routes: Routes = [
             { path: 'home', loadComponent: () => import('./pages/home/home.page').then(m => m.HomePage) },
             { path: 'book', loadComponent: () => import('./pages/book-appointment/book-appointment.page').then(m => m.BookAppointmentPage) },
             { path: 'appointments', loadComponent: () => import('./pages/my-appointments/my-appointments.page').then(m => m.MyAppointmentsPage) },
-            { path: 'profile', loadComponent: () => import('./pages/profile/profile.page').then(m => m.ProfilePage) },
+            { path: 'invoices', loadComponent: () => import('./pages/invoices/invoices.page').then(m => m.InvoicesPage) },
+            { path: 'profile', redirectTo: 'invoices', pathMatch: 'full' },
             { path: '', redirectTo: 'home', pathMatch: 'full' },
         ]
     }

@@ -2,56 +2,162 @@ import { Injectable, signal, computed } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
-import { ApiResponse, AuthResponse, LoginRequest, RegisterRequest } from '../models/interfaces';
+import { LoginRequest, LoginResponse, RegisterRequest } from '../models/interfaces';
 import { environment } from 'src/environments/environment';
 
+type StoredUser = {
+    idUsuario: number;
+    fullName: string;
+    email: string;
+    role: string;
+};
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-    private apiUrl = environment.apiUrl;
-    private _user = signal<{ fullName: string; email: string; role: string } | null>(null);
+    private readonly apiUrl = environment.apiUrl;
+    private readonly _user = signal<StoredUser | null>(null);
     user = this._user.asReadonly();
-    isAuthenticated = computed(() => !!this._user());
+    isAuthenticated = computed(() => !!this.getToken() && !!this._user());
 
     constructor(private http: HttpClient, private router: Router) {
         this.loadFromStorage();
     }
 
     private loadFromStorage(): void {
-        const token = localStorage.getItem('accessToken');
-        const userData = localStorage.getItem('user');
-        if (token && userData) {
-            this._user.set(JSON.parse(userData));
+        const token = this.getToken();
+        const userData = localStorage.getItem('usuario') ?? localStorage.getItem('user');
+
+        if (!token || !userData) {
+            this._user.set(null);
+            return;
+        }
+
+        try {
+            const parsed = JSON.parse(userData) as Partial<StoredUser> & { nombres?: string; apellidos?: string };
+            const role = this.normalizeRole(String(parsed.role ?? ''));
+            if (role !== 'PACIENTE') {
+                this.clearSession();
+                return;
+            }
+
+            const user: StoredUser = {
+                idUsuario: Number(parsed.idUsuario ?? 0),
+                fullName: this.normalizeFullName(parsed),
+                email: String(parsed.email ?? ''),
+                role,
+            };
+
+            if (!user.idUsuario || !user.email) {
+                this.clearSession();
+                return;
+            }
+
+            this._user.set(user);
+        } catch {
+            this.clearSession();
         }
     }
 
-    login(credentials: LoginRequest): Observable<ApiResponse<AuthResponse>> {
-        return this.http.post<ApiResponse<AuthResponse>>(`${this.apiUrl}/auth/login`, credentials).pipe(
+    login(credentials: LoginRequest): Observable<LoginResponse> {
+        return this.http.post<LoginResponse>(`${this.apiUrl}/Auth/login`, credentials).pipe(
             tap(res => {
-                if (res.success) {
-                    localStorage.setItem('accessToken', res.data.accessToken);
-                    localStorage.setItem('refreshToken', res.data.refreshToken);
-                    const user = { fullName: res.data.fullName, email: res.data.email, role: res.data.role };
-                    localStorage.setItem('user', JSON.stringify(user));
-                    this._user.set(user);
+                if (this.normalizeRole(res.rol) !== 'PACIENTE') {
+                    this.clearSession();
+                    throw new Error('Esta aplicacion solo está disponible para pacientes.');
                 }
+
+                const user: StoredUser = {
+                    idUsuario: res.idUsuario,
+                    fullName: res.nombres,
+                    email: credentials.correo,
+                    role: this.normalizeRole(res.rol),
+                };
+
+                this.persistSession(res.token, user);
             })
         );
     }
 
-    register(data: RegisterRequest): Observable<ApiResponse<any>> {
-        return this.http.post<ApiResponse<any>>(`${this.apiUrl}/auth/register`, data);
+    register(data: RegisterRequest): Observable<{ mensaje: string }> {
+        return this.http.post<{ mensaje: string }>(`${this.apiUrl}/Auth/registro/paciente`, data);
     }
 
     logout(): void {
-        localStorage.removeItem('accessToken');
-        localStorage.removeItem('refreshToken');
-        localStorage.removeItem('user');
-        this._user.set(null);
+        this.clearSession();
         this.router.navigate(['/login']);
     }
 
     getToken(): string | null {
-        return localStorage.getItem('accessToken');
+        return localStorage.getItem('accessToken') ?? localStorage.getItem('token');
+    }
+
+    getUserId(): number | null {
+        return this._user()?.idUsuario ?? this.getStoredUser()?.idUsuario ?? null;
+    }
+
+    getStoredUser(): StoredUser | null {
+        const raw = localStorage.getItem('usuario') ?? localStorage.getItem('user');
+        if (!raw) return null;
+
+        try {
+            const parsed = JSON.parse(raw) as Partial<StoredUser> & { nombres?: string; apellidos?: string };
+            const idUsuario = Number(parsed.idUsuario ?? 0);
+            if (!idUsuario) return null;
+
+            return {
+                idUsuario,
+                fullName: this.normalizeFullName(parsed),
+                email: String(parsed.email ?? ''),
+                role: this.normalizeRole(String(parsed.role ?? '')),
+            };
+        } catch {
+            return null;
+        }
+    }
+
+    getStoredUserName(): string {
+        return this._user()?.fullName ?? this.getStoredUser()?.fullName ?? 'Usuario';
+    }
+
+    getDisplayLabel(): string {
+        const user = this._user() ?? this.getStoredUser();
+        if (!user) return 'Usuario';
+
+        const shortName = user.fullName.split(/\s+/).slice(0, 2).filter(Boolean).join(' ').trim();
+        return shortName || 'Usuario';
+    }
+
+    getHomeRouteForCurrentUser(): string {
+        return '/tabs/home';
+    }
+
+    private persistSession(token: string, user: StoredUser): void {
+        localStorage.setItem('accessToken', token);
+        localStorage.setItem('token', token);
+        localStorage.setItem('usuario', JSON.stringify(user));
+        localStorage.setItem('user', JSON.stringify(user));
+        this._user.set(user);
+    }
+
+    private clearSession(): void {
+        localStorage.removeItem('accessToken');
+        localStorage.removeItem('token');
+        localStorage.removeItem('refreshToken');
+        localStorage.removeItem('usuario');
+        localStorage.removeItem('user');
+        this._user.set(null);
+    }
+
+    private normalizeRole(role: string | null | undefined): string {
+        return (role ?? '').trim().toUpperCase();
+    }
+
+    private normalizeFullName(user: Partial<StoredUser> & { nombres?: string; apellidos?: string }): string {
+        const fullName = String(user.fullName ?? '').trim();
+        if (fullName) return fullName;
+
+        const nombres = String(user.nombres ?? '').trim();
+        const apellidos = String(user.apellidos ?? '').trim();
+        return [nombres, apellidos].filter(Boolean).join(' ').trim();
     }
 }

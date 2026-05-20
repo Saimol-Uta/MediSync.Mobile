@@ -1,37 +1,601 @@
-/*
- * App Global CSS
- * ----------------------------------------------------------------------------
- * Put style rules here that you want to apply globally. These styles are for
- * the entire app and not just one component. Additionally, this file can be
- * used as an entry point to import other CSS/Sass files to be included in the
- * output CSS.
- * For more information on global stylesheets, visit the documentation:
- * https://ionicframework.com/docs/layout/global-stylesheets
- */
-
-/* Core CSS required for Ionic components to work properly */
 @import "@ionic/angular/css/core.css";
-
-/* Basic CSS for apps built with Ionic */
 @import "@ionic/angular/css/normalize.css";
 @import "@ionic/angular/css/structure.css";
 @import "@ionic/angular/css/typography.css";
 @import "@ionic/angular/css/display.css";
-
-/* Optional CSS utils that can be commented out */
 @import "@ionic/angular/css/padding.css";
 @import "@ionic/angular/css/float-elements.css";
 @import "@ionic/angular/css/text-alignment.css";
 @import "@ionic/angular/css/text-transformation.css";
 @import "@ionic/angular/css/flex-utils.css";
 
-/**
- * Ionic Dark Mode
- * -----------------------------------------------------
- * For more info, please see:
- * https://ionicframework.com/docs/theming/dark-mode
- */
+:root {
+    color-scheme: light;
+    --medisync-surface: rgba(255, 255, 255, 0.88);
+    --medisync-surface-strong: rgba(255, 255, 255, 0.96);
+    --medisync-surface-soft: rgba(241, 245, 249, 0.8);
+    --medisync-border: rgba(148, 163, 184, 0.18);
+    --medisync-text: #0f172a;
+    --medisync-text-soft: #475569;
+    --medisync-shadow: 0 24px 64px rgba(15, 23, 42, 0.14);
+    --medisync-shadow-strong: 0 30px 70px rgba(15, 23, 42, 0.18);
+}
 
-/* @import "@ionic/angular/css/palettes/dark.always.css"; */
-/* @import "@ionic/angular/css/palettes/dark.class.css"; */
-@import "@ionic/angular/css/palettes/dark.system.css";
+html,
+body {
+    min-height: 100%;
+}
+
+body {
+    margin: 0;
+    color: var(--medisync-text);
+    font-family: var(--ion-font-family);
+    background:
+        radial-gradient(circle at top left, rgba(11, 31, 58, 0.16), transparent 30%),
+        radial-gradient(circle at 88% 12%, rgba(251, 206, 7, 0.16), transparent 25%),
+        radial-gradient(circle at 50% 110%, rgba(22, 58, 99, 0.1), transparent 40%),
+        linear-gradient(180deg, #fbfdff 0%, #edf5ff 100%);
+}
+
+ion-app.medisync-app {
+    position: relative;
+    min-height: 100vh;
+    isolation: isolate;
+}
+
+ion-app.medisync-app::before,
+ion-app.medisync-app::after {
+    content: '';
+    position: fixed;
+    border-radius: 999px;
+    pointer-events: none;
+    z-index: 0;
+    filter: blur(18px);
+    opacity: 0.65;
+}
+
+ion-app.medisync-app::before {
+    top: -6rem;
+    right: -4rem;
+    width: 18rem;
+    height: 18rem;
+    background: rgba(11, 31, 58, 0.14);
+}
+
+ion-app.medisync-app::after {
+    bottom: 6rem;
+    left: -5rem;
+    width: 14rem;
+    height: 14rem;
+    background: rgba(251, 206, 7, 0.15);
+}
+
+ion-app.medisync-app > ion-router-outlet {
+    z-index: 1;
+}
+
+ion-content.medisync-page {
+    --background: transparent;
+}
+
+ion-content.medisync-page::part(background) {
+    background: transparent;
+}
+
+ion-header ion-toolbar {
+    --background: rgba(255, 255, 255, 0.84);
+    --color: var(--medisync-text);
+    --border-color: rgba(148, 163, 184, 0.18);
+    --padding-start: 18px;
+    --padding-end: 18px;
+    --min-height: 72px;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+}
+
+ion-toolbar[color='primary'] {
+    --background: linear-gradient(135deg, #0b1f3a 0%, #163a63 100%);
+    --color: #ffffff;
+    --border-color: transparent;
+}
+
+ion-title {
+    font-weight: 800;
+    letter-spacing: -0.03em;
+}
+
+ion-card {
+    margin: 0;
+    border-radius: 28px;
+    border: 1px solid var(--medisync-border);
+    box-shadow: var(--medisync-shadow);
+    background: var(--medisync-surface);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+}
+
+ion-card-header {
+    padding: 1.1rem 1.1rem 0;
+}
+
+ion-card-content {
+    padding: 1.1rem;
+    color: var(--medisync-text-soft);
+}
+
+ion-card-title {
+    font-size: 1.05rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--medisync-text);
+}
+
+ion-badge {
+    border-radius: 999px;
+    padding: 0.45rem 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+}
+
+ion-list {
+    background: transparent;
+}
+
+ion-button {
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: 700;
+}
+
+ion-button.medisync-action {
+    --background: linear-gradient(135deg, #0b1f3a 0%, #163a63 100%);
+    --background-hover: linear-gradient(135deg, #061224 0%, #102a48 100%);
+    --background-activated: linear-gradient(135deg, #061224 0%, #102a48 100%);
+    --color: #ffffff;
+    --border-radius: 18px;
+    --padding-top: 0.95rem;
+    --padding-bottom: 0.95rem;
+    --box-shadow: 0 18px 30px rgba(11, 31, 58, 0.24);
+}
+
+ion-button.medisync-secondary {
+    --background: rgba(255, 255, 255, 0.72);
+    --background-hover: rgba(255, 255, 255, 0.88);
+    --background-activated: rgba(255, 255, 255, 0.92);
+    --color: var(--medisync-text);
+    --border-radius: 18px;
+    --padding-top: 0.95rem;
+    --padding-bottom: 0.95rem;
+    --border-color: var(--medisync-border);
+    --border-style: solid;
+    --border-width: 1px;
+}
+
+ion-button.medisync-icon-button {
+    --background: rgba(255, 255, 255, 0.2);
+    --background-hover: rgba(255, 255, 255, 0.28);
+    --background-activated: rgba(255, 255, 255, 0.34);
+    --color: currentColor;
+    --box-shadow: none;
+    --border-radius: 999px;
+}
+
+ion-chip {
+    font-weight: 700;
+    border-radius: 999px;
+}
+
+ion-chip.medisync-pill {
+    --background: rgba(251, 206, 7, 0.15);
+    --color: #0b1f3a;
+    border: 1px solid rgba(251, 206, 7, 0.3);
+}
+
+ion-item.medisync-field-item {
+    --background: rgba(255, 255, 255, 0.82);
+    --color: var(--medisync-text);
+    --padding-start: 0;
+    --inner-padding-end: 0;
+    --min-height: 58px;
+    --border-color: transparent;
+    margin-bottom: 0.85rem;
+    border: 1px solid var(--medisync-border);
+    border-radius: 18px;
+    box-shadow: 0 10px 20px rgba(15, 23, 42, 0.04);
+}
+
+ion-item.medisync-field-item::part(native) {
+    border-radius: 18px;
+}
+
+ion-item.medisync-list-item {
+    --background: rgba(255, 255, 255, 0.8);
+    --color: var(--medisync-text);
+    --padding-start: 0;
+    --inner-padding-end: 0;
+    --min-height: 68px;
+    --border-color: transparent;
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--medisync-border);
+    border-radius: 20px;
+    box-shadow: 0 10px 22px rgba(15, 23, 42, 0.04);
+}
+
+ion-item.medisync-list-item::part(native) {
+    border-radius: 20px;
+}
+
+.medisync-shell {
+    width: min(100%, 1120px);
+    margin: 0 auto;
+    padding: 1rem 1rem 2rem;
+}
+
+.medisync-auth-shell {
+    width: min(100%, 520px);
+    padding-top: 1.25rem;
+}
+
+.medisync-stack {
+    display: grid;
+    gap: 1rem;
+}
+
+.medisync-hero {
+    position: relative;
+    overflow: hidden;
+    padding: 1.25rem;
+    border-radius: 32px;
+    color: #ffffff;
+    background:
+        radial-gradient(circle at top right, rgba(251, 206, 7, 0.35), transparent 38%),
+        linear-gradient(135deg, rgba(11, 31, 58, 0.98) 0%, rgba(22, 58, 99, 0.96) 62%, rgba(251, 206, 7, 0.85) 120%);
+    box-shadow: var(--medisync-shadow-strong);
+}
+
+.medisync-hero::after {
+    content: '';
+    position: absolute;
+    inset: auto -2rem -3rem auto;
+    width: 9rem;
+    height: 9rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    filter: blur(4px);
+}
+
+.medisync-hero__header {
+    display: flex;
+    align-items: center;
+    gap: 0.95rem;
+}
+
+.medisync-hero__copy {
+    margin: 0.75rem 0 0;
+    max-width: 28rem;
+    line-height: 1.6;
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.medisync-eyebrow {
+    margin: 0 0 0.35rem;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: rgba(255, 255, 255, 0.72);
+}
+
+.medisync-hero h1,
+.medisync-hero h2,
+.medisync-card__title,
+.medisync-section__title {
+    margin: 0;
+    letter-spacing: -0.04em;
+}
+
+.medisync-hero h1 {
+    font-size: clamp(1.75rem, 4vw, 2.4rem);
+    line-height: 1.05;
+}
+
+.medisync-brand-mark,
+.medisync-avatar {
+    width: 3rem;
+    height: 3rem;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+}
+
+.medisync-brand-mark {
+    background: #0b1f3a;
+    color: #FBCE07;
+    border: 1px solid rgba(251, 206, 7, 0.35);
+    font-family: 'Times New Roman', serif;
+    font-size: 1.8rem;
+    font-weight: bold;
+    box-shadow: 0 4px 12px rgba(11, 31, 58, 0.15);
+}
+
+.medisync-avatar {
+    background: linear-gradient(135deg, #0b1f3a, #163a63);
+    color: #ffffff;
+    box-shadow: 0 12px 24px rgba(11, 31, 58, 0.28);
+}
+
+.medisync-hero__actions,
+.medisync-chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1rem;
+}
+
+.medisync-stat-grid,
+.medisync-quick-grid {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: 1rem;
+}
+
+.medisync-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.medisync-quick-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.medisync-stat-card,
+.medisync-quick-card,
+.medisync-note-card {
+    border-radius: 24px;
+    padding: 1rem;
+    background: var(--medisync-surface);
+    border: 1px solid var(--medisync-border);
+    box-shadow: var(--medisync-shadow);
+}
+
+.medisync-stat-card span,
+.medisync-quick-card span,
+.medisync-note-card span {
+    display: block;
+    color: var(--medisync-text-soft);
+}
+
+.medisync-stat-card strong {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 1.6rem;
+    line-height: 1;
+    color: var(--medisync-text);
+}
+
+.medisync-quick-card {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.medisync-quick-card ion-icon {
+    font-size: 1.4rem;
+    color: #0b1f3a;
+}
+
+.medisync-section {
+    margin-top: 1rem;
+    display: grid;
+    gap: 0.75rem;
+}
+
+.medisync-section__header {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.medisync-section__eyebrow {
+    margin: 0 0 0.25rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 0.68rem;
+    font-weight: 800;
+    color: #64748b;
+}
+
+.medisync-section__title {
+    font-size: 1.2rem;
+}
+
+.medisync-section__pill {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    padding: 0.45rem 0.75rem;
+    background: rgba(15, 118, 110, 0.08);
+    color: #0f766e;
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+
+.medisync-list-card {
+    overflow: hidden;
+}
+
+.medisync-list-stack {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.medisync-list-item {
+    display: grid;
+    grid-template-columns: 2.85rem minmax(0, 1fr) auto;
+    gap: 0.9rem;
+    align-items: center;
+    padding: 0.95rem;
+}
+
+.medisync-list-item__icon {
+    width: 2.85rem;
+    height: 2.85rem;
+    border-radius: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #0b1f3a;
+    background: rgba(11, 31, 58, 0.08);
+}
+
+.medisync-list-item h3,
+.medisync-list-item p,
+.medisync-list-item small {
+    margin: 0;
+}
+
+.medisync-list-item h3 {
+    font-size: 1rem;
+    color: var(--medisync-text);
+}
+
+.medisync-list-item p,
+.medisync-list-item small {
+    color: var(--medisync-text-soft);
+}
+
+.medisync-list-item small {
+    display: block;
+    margin-top: 0.2rem;
+}
+
+.medisync-status {
+    justify-self: end;
+    align-self: start;
+}
+
+.medisync-empty-state {
+    padding: 1rem;
+    text-align: center;
+    color: var(--medisync-text-soft);
+}
+
+.medisync-form-stack {
+    display: grid;
+    gap: 0.25rem;
+}
+
+.medisync-card__header {
+    display: grid;
+    gap: 0.35rem;
+    margin-bottom: 1rem;
+}
+
+.medisync-card__title {
+    font-size: 1.35rem;
+}
+
+.medisync-card__subtitle {
+    margin: 0;
+    color: var(--medisync-text-soft);
+    line-height: 1.55;
+}
+
+.medisync-alert {
+    margin: 0 0 0.85rem;
+}
+
+.medisync-auth-surface {
+    display: grid;
+    gap: 1rem;
+}
+
+.medisync-auth-footer {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: 1rem;
+}
+
+.medisync-demo-card {
+    padding: 0.95rem;
+    border-radius: 20px;
+    background: rgba(15, 118, 110, 0.08);
+    color: #0f172a;
+    border: 1px solid rgba(15, 118, 110, 0.12);
+}
+
+.medisync-summary-grid {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.medisync-summary-item {
+    padding: 0.9rem;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.75);
+    border: 1px solid var(--medisync-border);
+}
+
+.medisync-summary-item span {
+    display: block;
+    color: var(--medisync-text-soft);
+    font-size: 0.82rem;
+}
+
+.medisync-summary-item strong {
+    display: block;
+    margin-top: 0.25rem;
+    color: var(--medisync-text);
+}
+
+ion-tab-bar.medisync-tabbar {
+    --background: rgba(11, 31, 58, 0.96);
+    --color: rgba(226, 232, 240, 0.82);
+    --color-selected: #FBCE07;
+    --border: 0;
+    margin: 0 1rem 1rem;
+    padding: 0.55rem 0.35rem 0.85rem;
+    border-radius: 28px;
+    box-shadow: 0 20px 45px rgba(11, 31, 58, 0.3);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+}
+
+ion-tab-button {
+    --ripple-color: rgba(255, 255, 255, 0.18);
+    font-weight: 700;
+}
+
+ion-tab-button.tab-selected {
+    --color: #FBCE07;
+}
+
+@media (max-width: 640px) {
+    .medisync-shell {
+        padding-inline: 0.85rem;
+    }
+
+    .medisync-hero {
+        padding: 1rem;
+        border-radius: 26px;
+    }
+
+    .medisync-stat-grid,
+    .medisync-quick-grid,
+    .medisync-summary-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .medisync-list-item {
+        grid-template-columns: 2.5rem minmax(0, 1fr);
+    }
+
+    .medisync-status {
+        grid-column: 2;
+        justify-self: start;
+    }
+}
