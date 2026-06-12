@@ -228,13 +228,13 @@ interface DoctorSpecialtyForm {
 
                   <ion-item style="--background: white; border-radius: 12px; border: 1px solid var(--medisync-border);">
                     <ion-select label="Días de Atención *" labelPlacement="stacked" multiple="true" [(ngModel)]="espItem.selectedDays" placeholder="Seleccione los días">
-                      <ion-select-option value="lun">Lunes</ion-select-option>
-                      <ion-select-option value="mar">Martes</ion-select-option>
-                      <ion-select-option value="mie">Miércoles</ion-select-option>
-                      <ion-select-option value="jue">Jueves</ion-select-option>
-                      <ion-select-option value="vie">Viernes</ion-select-option>
-                      <ion-select-option value="sab">Sábado</ion-select-option>
-                      <ion-select-option value="dom">Domingo</ion-select-option>
+                      <ion-select-option value="LU">Lunes</ion-select-option>
+                      <ion-select-option value="MA">Martes</ion-select-option>
+                      <ion-select-option value="MI">Miércoles</ion-select-option>
+                      <ion-select-option value="JU">Jueves</ion-select-option>
+                      <ion-select-option value="VI">Viernes</ion-select-option>
+                      <ion-select-option value="SA">Sábado</ion-select-option>
+                      <ion-select-option value="DO">Domingo</ion-select-option>
                     </ion-select>
                   </ion-item>
                 </div>
@@ -348,7 +348,7 @@ export class AdminDoctorsPage implements OnInit {
       {
         idEspecialidad: 0,
         precio: 20,
-        selectedDays: ['lun', 'mar', 'mie', 'jue', 'vie'],
+        selectedDays: ['LU', 'MA', 'MI', 'JU', 'VI'],
         horaInicio: '08:00',
         horaFin: '17:00'
       }
@@ -383,10 +383,13 @@ export class AdminDoctorsPage implements OnInit {
         }
       }
 
+      // Convertir a mayúsculas para emparejar con los select options
+      selectedDays = selectedDays.map((d: string) => d.toUpperCase());
+
       return {
         idEspecialidad: esp.idEspecialidad || esp.especialidad?.idEspecialidad || 0,
         precio: esp.precio ?? 0,
-        selectedDays: selectedDays.length > 0 ? selectedDays : ['lun', 'mar', 'mie', 'jue', 'vie'],
+        selectedDays: selectedDays.length > 0 ? selectedDays : ['LU', 'MA', 'MI', 'JU', 'VI'],
         horaInicio: esp.horaInicio ? esp.horaInicio.slice(0, 5) : '08:00',
         horaFin: esp.horaFin ? esp.horaFin.slice(0, 5) : '17:00'
       };
@@ -407,7 +410,7 @@ export class AdminDoctorsPage implements OnInit {
       {
         idEspecialidad: 0,
         precio: 20,
-        selectedDays: ['lun', 'mar', 'mie', 'jue', 'vie'],
+        selectedDays: ['LU', 'MA', 'MI', 'JU', 'VI'],
         horaInicio: '08:00',
         horaFin: '17:00'
       }
@@ -454,7 +457,7 @@ export class AdminDoctorsPage implements OnInit {
     this.submitError.set('');
 
     const dayLabels: Record<string, string> = {
-      lun: 'Lunes', mar: 'Martes', mie: 'Miércoles', jue: 'Jueves', vie: 'Viernes', sab: 'Sábado', dom: 'Domingo'
+      LU: 'Lunes', MA: 'Martes', MI: 'Miércoles', JU: 'Jueves', VI: 'Viernes', SA: 'Sábado', DO: 'Domingo'
     };
 
     const payload: UpsertDoctor = {

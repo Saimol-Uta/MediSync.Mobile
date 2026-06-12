@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { IonHeader, IonToolbar, IonTitle, IonContent, IonBadge, IonRefresher, IonRefresherContent, IonCard, IonCardContent, IonButton, IonIcon, IonButtons } from '@ionic/angular/standalone';
+import { IonHeader, IonToolbar, IonTitle, IonContent, IonBadge, IonRefresher, IonRefresherContent, IonCard, IonCardContent, IonButton, IonIcon, IonButtons, IonAlert } from '@ionic/angular/standalone';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { Appointment } from '../../core/models/interfaces';
@@ -10,7 +10,7 @@ import { calendarOutline, trashOutline } from 'ionicons/icons';
 @Component({
     selector: 'app-my-appointments',
     standalone: true,
-    imports: [RouterLink, IonHeader, IonToolbar, IonTitle, IonContent, IonBadge, IonRefresher, IonRefresherContent, IonCard, IonCardContent, IonButton, IonIcon, IonButtons],
+    imports: [RouterLink, IonHeader, IonToolbar, IonTitle, IonContent, IonBadge, IonRefresher, IonRefresherContent, IonCard, IonCardContent, IonButton, IonIcon, IonButtons, IonAlert],
     template: `
     <ion-header>
       <ion-toolbar color="primary">
@@ -86,6 +86,15 @@ import { calendarOutline, trashOutline } from 'ionicons/icons';
           </ion-card-content>
         </ion-card>
       </div>
+
+      <!-- Alert de Confirmación de Cancelación -->
+      <ion-alert
+        [isOpen]="isAlertOpen()"
+        header="Cancelar Cita"
+        message="¿Estás seguro de que deseas cancelar esta cita? Esta acción no se puede deshacer."
+        [buttons]="alertButtons"
+        (didDismiss)="isAlertOpen.set(false)">
+      </ion-alert>
     </ion-content>
   `,
 })
@@ -94,6 +103,23 @@ export class MyAppointmentsPage implements OnInit {
     loading = signal(false);
     userLabel = computed(() => this.auth.getDisplayLabel());
     totalCount = computed(() => this.appointments().length);
+
+    // Alert state signals
+    isAlertOpen = signal(false);
+    selectedAptToCancel: Appointment | null = null;
+    alertButtons = [
+        {
+            text: 'No',
+            role: 'cancel'
+        },
+        {
+            text: 'Sí, cancelar',
+            role: 'confirm',
+            handler: () => {
+                this.executeCancel();
+            }
+        }
+    ];
 
     constructor(private api: ApiService, private auth: AuthService) {
         addIcons({ calendarOutline, trashOutline });
@@ -125,13 +151,26 @@ export class MyAppointmentsPage implements OnInit {
     }
 
     cancel(appointment: Appointment): void {
+        this.selectedAptToCancel = appointment;
+        this.isAlertOpen.set(true);
+    }
+
+    executeCancel(): void {
+        const appointment = this.selectedAptToCancel;
         const idPaciente = this.auth.getUserId();
-        if (!idPaciente) return;
+        if (!appointment || !idPaciente) return;
 
-        if (!globalThis.confirm('¿Deseas cancelar esta cita?')) return;
-
-        this.api.cancelAppointment(appointment.id, idPaciente).subscribe(() => {
-            this.appointments.update(list => list.filter(item => item.id !== appointment.id));
+        this.loading.set(true);
+        this.api.cancelAppointment(appointment.id, idPaciente).subscribe({
+            next: () => {
+                this.appointments.update(list => list.filter(item => item.id !== appointment.id));
+                this.loading.set(false);
+                this.selectedAptToCancel = null;
+            },
+            error: () => {
+                this.loading.set(false);
+                this.selectedAptToCancel = null;
+            }
         });
     }
 
