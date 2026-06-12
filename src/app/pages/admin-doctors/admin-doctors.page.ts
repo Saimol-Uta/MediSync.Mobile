@@ -316,7 +316,8 @@ export class AdminDoctorsPage implements OnInit {
     this.error.set('');
     this.adminApi.getDoctors().subscribe({
       next: (data) => {
-        this.doctors.set(data ?? []);
+        const activeDoctors = (data ?? []).filter((d: any) => d.activo);
+        this.doctors.set(activeDoctors);
         this.loading.set(false);
       },
       error: (err) => {
@@ -533,7 +534,8 @@ export class AdminDoctorsPage implements OnInit {
   refresh(event: any): void {
     this.adminApi.getDoctors().subscribe({
       next: (data) => {
-        this.doctors.set(data ?? []);
+        const activeDoctors = (data ?? []).filter((d: any) => d.activo);
+        this.doctors.set(activeDoctors);
         event.target.complete();
       },
       error: () => event.target.complete()
