@@ -1,6 +1,6 @@
-import { Component, NgZone, OnInit, computed, signal } from '@angular/core';
+import { Component, OnInit, computed, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { IonHeader, IonToolbar, IonTitle, IonContent, IonCard, IonCardContent, IonButton, IonBadge, IonIcon, IonRefresher, IonRefresherContent, IonButtons, IonModal, IonToast } from '@ionic/angular/standalone';
+import { IonHeader, IonToolbar, IonTitle, IonContent, IonCard, IonCardContent, IonButton, IonBadge, IonIcon, IonRefresher, IonRefresherContent, IonButtons, IonModal, IonToast, IonSpinner } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { documentTextOutline, closeOutline, downloadOutline } from 'ionicons/icons';
 import { ApiService } from '../../core/services/api.service';
@@ -14,7 +14,7 @@ import { FileOpener } from '@capacitor-community/file-opener';
 @Component({
     selector: 'app-invoices',
     standalone: true,
-    imports: [RouterLink, IonHeader, IonToolbar, IonTitle, IonContent, IonCard, IonCardContent, IonButton, IonBadge, IonIcon, IonRefresher, IonRefresherContent, IonButtons, IonModal, IonToast],
+    imports: [RouterLink, IonHeader, IonToolbar, IonTitle, IonContent, IonCard, IonCardContent, IonButton, IonBadge, IonIcon, IonRefresher, IonRefresherContent, IonButtons, IonModal, IonToast, IonSpinner],
     template: `
     <ion-header>
       <ion-toolbar color="primary">
@@ -90,8 +90,12 @@ import { FileOpener } from '@capacitor-community/file-opener';
                         <ion-button class="medisync-secondary" fill="outline" size="small" style="margin: 0; --padding-start: 8px; --padding-end: 8px; height: 28px;" (click)="openDetail(invoice); $event.stopPropagation()">
                           Ver detalle
                         </ion-button>
-                        <ion-button class="medisync-action" size="small" style="margin: 0; height: 28px;" [disabled]="!canDownload(invoice)" (click)="downloadPdf(invoice); $event.stopPropagation()">
-                          <ion-icon slot="icon-only" name="download-outline"></ion-icon>
+                        <ion-button class="medisync-action" size="small" style="margin: 0; height: 28px;" [disabled]="!canDownload(invoice) || isDownloading()" (click)="downloadPdf(invoice); $event.stopPropagation()">
+                          @if (isDownloading()) {
+                            <ion-spinner name="crescent" slot="icon-only" style="width:18px;height:18px;"></ion-spinner>
+                          } @else {
+                            <ion-icon slot="icon-only" name="download-outline"></ion-icon>
+                          }
                         </ion-button>
                       </div>
                     </div>
@@ -166,9 +170,14 @@ import { FileOpener } from '@capacitor-community/file-opener';
                   </div>
                 }
 
-                <ion-button expand="block" class="medisync-action" [disabled]="!canDownload(selectedInvoice())" (click)="downloadPdf(selectedInvoice()!)">
-                  <ion-icon slot="start" name="download-outline"></ion-icon>
-                  Descargar PDF
+                <ion-button expand="block" class="medisync-action" [disabled]="!canDownload(selectedInvoice()) || isDownloading()" (click)="downloadPdf(selectedInvoice()!)">
+                  @if (isDownloading()) {
+                    <ion-spinner name="crescent" slot="start"></ion-spinner>
+                    Generando PDF...
+                  } @else {
+                    <ion-icon slot="start" name="download-outline"></ion-icon>
+                    Descargar PDF
+                  }
                 </ion-button>
               </div>
             }
@@ -190,12 +199,12 @@ export class InvoicesPage implements OnInit {
     selectedInvoice = signal<PatientInvoice | null>(null);
     isToastOpen = signal(false);
     toastMessage = signal('');
+    isDownloading = signal(false);
 
     constructor(
         private api: ApiService,
         private auth: AuthService,
-        private pdfService: PdfService,
-        private zone: NgZone
+        private pdfService: PdfService
     ) {
         addIcons({ documentTextOutline, closeOutline, downloadOutline });
     }
@@ -288,16 +297,21 @@ export class InvoicesPage implements OnInit {
         return normalized.includes('pagad');
     }
 
+    // Helper: siempre fuerza false→true para que Angular detecte el cambio
+    private showToast(msg: string): void {
+        this.isToastOpen.set(false);
+        this.toastMessage.set(msg);
+        // micro-tick para que la señal false se procese antes de volver a true
+        setTimeout(() => this.isToastOpen.set(true), 50);
+    }
+
     async downloadPdf(invoice: PatientInvoice): Promise<void> {
         if (!this.canDownload(invoice)) {
-            this.toastMessage.set('La factura no está disponible para descarga.');
-            this.isToastOpen.set(true);
+            this.showToast('La factura no está disponible para descarga.');
             return;
         }
 
-        // Feedback inmediato: el usuario sabe que algo está pasando
-        this.toastMessage.set('Generando PDF...');
-        this.isToastOpen.set(true);
+        this.isDownloading.set(true);
 
         try {
             const patientName = this.auth.getStoredUserName();
@@ -305,24 +319,15 @@ export class InvoicesPage implements OnInit {
             const fileName = `Factura-${invoice.numeroFactura}.pdf`;
 
             if (Capacitor.isNativePlatform()) {
-                // Envolver getBase64 en un Promise con timeout de 15s para detectar cuelgues
-                const base64 = await new Promise<string>((resolve, reject) => {
-                    const timer = setTimeout(
-                        () => reject(new Error('Tiempo agotado generando el PDF (15 s)')),
-                        15000
-                    );
-                    try {
-                        pdf.getBase64((data: string) => {
-                            clearTimeout(timer);
-                            resolve(data);
-                        });
-                    } catch (syncErr) {
-                        clearTimeout(timer);
-                        reject(syncErr);
-                    }
-                });
+                // Obtener base64 con timeout de 15 s
+                const base64 = await Promise.race([
+                    pdf.getBase64(),
+                    new Promise<string>((_, reject) =>
+                        setTimeout(() => reject(new Error('Tiempo agotado (15s) al generar el PDF')), 15000)
+                    )
+                ]);
 
-                // Escribir en Cache (no requiere permisos en ninguna versión de Android)
+                // Escribir en Cache — no requiere permisos en ninguna versión de Android
                 const result = await Filesystem.writeFile({
                     path: fileName,
                     data: base64,
@@ -330,28 +335,25 @@ export class InvoicesPage implements OnInit {
                     recursive: true,
                 });
 
-                // Abrir el PDF con el visor nativo del dispositivo
+                // Abrir el visor de PDF nativo
                 await FileOpener.open({
                     filePath: result.uri,
                     contentType: 'application/pdf',
                 });
 
-                this.toastMessage.set('PDF listo. Abriendo visor...');
-                this.isToastOpen.set(true);
+                this.isDownloading.set(false);
+                this.showToast('PDF abierto correctamente.');
 
             } else {
-                // Navegador / PWA
                 pdf.download(fileName);
-                this.toastMessage.set('PDF descargado correctamente.');
-                this.isToastOpen.set(true);
+                this.isDownloading.set(false);
+                this.showToast('PDF descargado correctamente.');
             }
 
         } catch (err: any) {
             console.error('[PDF] Error:', err);
-            const msg = err?.message ?? 'No se pudo generar el PDF';
-            this.toastMessage.set(`Error: ${msg}`);
-            this.isToastOpen.set(true);
+            this.isDownloading.set(false);
+            this.showToast('Error: ' + (err?.message ?? 'No se pudo generar el PDF'));
         }
     }
 }
-
