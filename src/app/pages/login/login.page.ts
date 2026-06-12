@@ -112,7 +112,7 @@ export class LoginPage {
         this.auth.login({ correo: this.correo, contrasena: this.contrasena }).subscribe({
             next: () => {
                 this.loading = false;
-                this.router.navigate(['/tabs/home']);
+                this.router.navigate([this.auth.getHomeRouteForCurrentUser()]);
             },
             error: (err) => {
                 this.loading = false;

@@ -35,7 +35,7 @@ export class AuthService {
         try {
             const parsed = JSON.parse(userData) as Partial<StoredUser> & { nombres?: string; apellidos?: string };
             const role = this.normalizeRole(String(parsed.role ?? ''));
-            if (role !== 'PACIENTE') {
+            if (role !== 'PACIENTE' && role !== 'MEDICO' && role !== 'ADMIN') {
                 this.clearSession();
                 return;
             }
@@ -61,16 +61,17 @@ export class AuthService {
     login(credentials: LoginRequest): Observable<LoginResponse> {
         return this.http.post<LoginResponse>(`${this.apiUrl}/Auth/login`, credentials).pipe(
             tap(res => {
-                if (this.normalizeRole(res.rol) !== 'PACIENTE') {
+                const role = this.normalizeRole(res.rol);
+                if (role !== 'PACIENTE' && role !== 'MEDICO' && role !== 'ADMIN') {
                     this.clearSession();
-                    throw new Error('Esta aplicacion solo está disponible para pacientes.');
+                    throw new Error('Esta aplicacion solo está disponible para usuarios autorizados.');
                 }
 
                 const user: StoredUser = {
                     idUsuario: res.idUsuario,
                     fullName: res.nombres,
                     email: credentials.correo,
-                    role: this.normalizeRole(res.rol),
+                    role: role,
                 };
 
                 this.persistSession(res.token, user);
@@ -93,6 +94,10 @@ export class AuthService {
 
     getUserId(): number | null {
         return this._user()?.idUsuario ?? this.getStoredUser()?.idUsuario ?? null;
+    }
+
+    getRole(): string {
+        return this.normalizeRole(this._user()?.role ?? this.getStoredUser()?.role ?? '');
     }
 
     getStoredUser(): StoredUser | null {
@@ -128,6 +133,9 @@ export class AuthService {
     }
 
     getHomeRouteForCurrentUser(): string {
+        const role = this.getRole();
+        if (role === 'MEDICO') return '/doctor/agenda';
+        if (role === 'ADMIN') return '/admin/dashboard';
         return '/tabs/home';
     }
 
@@ -148,8 +156,17 @@ export class AuthService {
         this._user.set(null);
     }
 
-    private normalizeRole(role: string | null | undefined): string {
-        return (role ?? '').trim().toUpperCase();
+    normalizeRole(role: string | null | undefined): string {
+        if (!role) return '';
+        const clean = role.trim().toUpperCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "");
+
+        if (clean === 'MEDICO') return 'MEDICO';
+        if (clean === 'ADMIN' || clean === 'ADMINISTRADOR') return 'ADMIN';
+        if (clean === 'PACIENTE' || clean === 'PATIENT') return 'PACIENTE';
+
+        return '';
     }
 
     private normalizeFullName(user: Partial<StoredUser> & { nombres?: string; apellidos?: string }): string {
