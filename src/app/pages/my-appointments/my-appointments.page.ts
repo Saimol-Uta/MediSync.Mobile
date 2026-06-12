@@ -101,6 +101,10 @@ export class MyAppointmentsPage implements OnInit {
 
     ngOnInit(): void { this.loadAppointments(); }
 
+    ionViewWillEnter(): void {
+        this.loadAppointments();
+    }
+
     loadAppointments(): void {
         const idPaciente = this.auth.getUserId();
         if (!idPaciente) {

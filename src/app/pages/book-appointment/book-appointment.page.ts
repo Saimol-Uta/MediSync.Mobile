@@ -35,9 +35,33 @@ export class BookAppointmentPage implements OnInit {
     }
 
     ngOnInit(): void {
+        this.loadSpecialties();
+    }
+
+    ionViewWillEnter(): void {
+        if (!this.loading()) {
+            this.resetForm();
+            this.successMsg.set('');
+            this.loadSpecialties();
+        }
+    }
+
+    loadSpecialties(): void {
         this.api.getSpecialties().subscribe(items => {
             this.specialties.set(items ?? []);
         });
+    }
+
+    resetForm(): void {
+        this.step.set(1);
+        this.selectedSpecialty.set(null);
+        this.availability.set([]);
+        this.selectedDate = '';
+        this.selectedDoctor.set(null);
+        this.selectedSlot.set(null);
+        this.paymentMethod = 'cash';
+        this.notes = '';
+        this.error.set('');
     }
 
     selectSpecialty(spec: Specialty): void {
@@ -103,7 +127,8 @@ export class BookAppointmentPage implements OnInit {
             next: (res) => {
                 this.loading.set(false);
                 this.successMsg.set(res?.mensaje || 'Cita agendada exitosamente!');
-                setTimeout(() => this.router.navigate(['/tabs/appointments']), 2000);
+                this.resetForm();
+                setTimeout(() => this.router.navigate(['/tabs/appointments']), 800);
             },
             error: (err) => {
                 this.loading.set(false);

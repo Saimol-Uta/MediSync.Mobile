@@ -178,6 +178,14 @@ export class HomePage implements OnInit {
     }
 
     ngOnInit(): void {
+        this.loadData();
+    }
+
+    ionViewWillEnter(): void {
+        this.loadData();
+    }
+
+    private loadData(): void {
         const idPaciente = this.auth.getUserId();
         if (!idPaciente) return;
 

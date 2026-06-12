@@ -1,16 +1,20 @@
-import { Component, OnInit, computed, signal } from '@angular/core';
+import { Component, NgZone, OnInit, computed, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { IonHeader, IonToolbar, IonTitle, IonContent, IonCard, IonCardContent, IonButton, IonBadge, IonIcon, IonRefresher, IonRefresherContent, IonButtons } from '@ionic/angular/standalone';
+import { IonHeader, IonToolbar, IonTitle, IonContent, IonCard, IonCardContent, IonButton, IonBadge, IonIcon, IonRefresher, IonRefresherContent, IonButtons, IonModal, IonToast } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { documentTextOutline } from 'ionicons/icons';
+import { documentTextOutline, closeOutline, downloadOutline } from 'ionicons/icons';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { PatientInvoice } from '../../core/models/interfaces';
+import { PdfService } from '../../core/services/pdf.service';
+import { Capacitor } from '@capacitor/core';
+import { Filesystem, Directory } from '@capacitor/filesystem';
+import { FileOpener } from '@capacitor-community/file-opener';
 
 @Component({
     selector: 'app-invoices',
     standalone: true,
-    imports: [RouterLink, IonHeader, IonToolbar, IonTitle, IonContent, IonCard, IonCardContent, IonButton, IonBadge, IonIcon, IonRefresher, IonRefresherContent, IonButtons],
+    imports: [RouterLink, IonHeader, IonToolbar, IonTitle, IonContent, IonCard, IonCardContent, IonButton, IonBadge, IonIcon, IonRefresher, IonRefresherContent, IonButtons, IonModal, IonToast],
     template: `
     <ion-header>
       <ion-toolbar color="primary">
@@ -61,17 +65,36 @@ import { PatientInvoice } from '../../core/models/interfaces';
             } @else {
               <div class="medisync-list-stack">
                 @for (invoice of invoices(); track invoice.id) {
-                  <article class="medisync-list-item">
+                  <article class="medisync-list-item" (click)="openDetail(invoice)" style="cursor: pointer;">
                     <div class="medisync-list-item__icon">
                       <ion-icon name="document-text-outline"></ion-icon>
                     </div>
-                    <div>
+                    <div style="display: flex; flex-direction: column; gap: 2px;">
                       <h3>{{ invoice.numeroFactura }}</h3>
                       <p>{{ invoice.medico }}</p>
                       <small>{{ invoice.especialidad }}</small>
                       <small>{{ formatDate(invoice.fechaEmision) }} · {{ formatMoney(invoice.total) }}</small>
+                      @if (!canDownload(invoice)) {
+                        <span style="font-size: 0.75rem; margin-top: 4px; color: var(--medisync-text-soft);">
+                          @if (invoice.anulada || normalizeState(invoice.estado).includes('anulad')) {
+                            Factura anulada.
+                          } @else {
+                            La factura estará disponible para descarga cuando el pago sea confirmado.
+                          }
+                        </span>
+                      }
                     </div>
-                    <ion-badge class="medisync-status" [color]="invoiceColor(invoice.estado)">{{ invoice.estado }}</ion-badge>
+                    <div class="medisync-status">
+                      <ion-badge [color]="invoiceColor(invoice.estado)">{{ invoice.estado }}</ion-badge>
+                      <div style="display: flex; gap: 6px; margin-top: 4px; align-items: center;">
+                        <ion-button class="medisync-secondary" fill="outline" size="small" style="margin: 0; --padding-start: 8px; --padding-end: 8px; height: 28px;" (click)="openDetail(invoice); $event.stopPropagation()">
+                          Ver detalle
+                        </ion-button>
+                        <ion-button class="medisync-action" size="small" style="margin: 0; height: 28px;" [disabled]="!canDownload(invoice)" (click)="downloadPdf(invoice); $event.stopPropagation()">
+                          <ion-icon slot="icon-only" name="download-outline"></ion-icon>
+                        </ion-button>
+                      </div>
+                    </div>
                   </article>
                 }
               </div>
@@ -79,6 +102,81 @@ import { PatientInvoice } from '../../core/models/interfaces';
           </ion-card-content>
         </ion-card>
       </div>
+
+      <!-- Modal: Detalle de Factura -->
+      <ion-modal [isOpen]="isModalOpen()" (didDismiss)="closeModal()">
+        <ng-template>
+          <ion-header>
+            <ion-toolbar color="primary">
+              <ion-title>Detalle de Factura</ion-title>
+              <ion-buttons slot="end">
+                <ion-button (click)="closeModal()">
+                  <ion-icon name="close-outline" slot="icon-only"></ion-icon>
+                </ion-button>
+              </ion-buttons>
+            </ion-toolbar>
+          </ion-header>
+
+          <ion-content class="ion-padding medisync-page">
+            @if (selectedInvoice()) {
+              <div class="medisync-stack" style="gap: 1.2rem; margin-top: 1rem;">
+                <div class="medisync-field-item" style="padding: 1.1rem; display: flex; flex-direction: column; gap: 0.85rem; background: var(--medisync-surface-strong);">
+                  <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-weight: 800; font-size: 1.15rem; color: var(--medisync-text);">Factura {{ selectedInvoice()?.numeroFactura }}</span>
+                    <ion-badge [color]="invoiceColor(selectedInvoice()?.estado ?? '')">{{ selectedInvoice()?.estado }}</ion-badge>
+                  </div>
+                  <div style="border-bottom: 1px solid var(--medisync-border); margin: 0.2rem 0;"></div>
+                  
+                  <div class="medisync-summary-grid">
+                    <div class="medisync-summary-item">
+                      <span>Fecha</span>
+                      <strong>{{ formatDate(selectedInvoice()?.fechaEmision ?? '') }}</strong>
+                    </div>
+                    <div class="medisync-summary-item">
+                      <span>Total</span>
+                      <strong>{{ formatMoney(selectedInvoice()?.total ?? 0) }}</strong>
+                    </div>
+                    <div class="medisync-summary-item">
+                      <span>Estado</span>
+                      <strong [style.color]="invoiceColor(selectedInvoice()?.estado ?? '') === 'success' ? 'var(--ion-color-success)' : (invoiceColor(selectedInvoice()?.estado ?? '') === 'warning' ? 'var(--ion-color-warning)' : 'var(--ion-color-danger)')">
+                        {{ selectedInvoice()?.anulada ? 'Anulada' : selectedInvoice()?.estado }}
+                      </strong>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="medisync-field-item" style="padding: 1.1rem; display: flex; flex-direction: column; gap: 0.85rem; background: var(--medisync-surface-strong);">
+                  <div>
+                    <span style="font-size: 0.82rem; color: var(--medisync-text-soft); display: block;">Médico</span>
+                    <strong style="font-size: 1rem; color: var(--medisync-text);">{{ selectedInvoice()?.medico }}</strong>
+                  </div>
+                  <div>
+                    <span style="font-size: 0.82rem; color: var(--medisync-text-soft); display: block;">Especialidad</span>
+                    <strong style="font-size: 1rem; color: var(--medisync-text);">{{ selectedInvoice()?.especialidad }}</strong>
+                  </div>
+                </div>
+
+                @if (!canDownload(selectedInvoice())) {
+                  <div class="medisync-demo-card" style="margin: 0; background: rgba(var(--ion-color-warning-rgb, 251, 206, 7), 0.1); border-color: rgba(var(--ion-color-warning-rgb, 251, 206, 7), 0.3);">
+                    @if (selectedInvoice()?.anulada || normalizeState(selectedInvoice()?.estado ?? '').includes('anulad')) {
+                      <p style="margin: 0; color: var(--ion-color-danger); font-weight: 700;">Factura anulada.</p>
+                    } @else {
+                      <p style="margin: 0; color: var(--medisync-text-soft);">La factura estará disponible para descarga cuando el pago sea confirmado.</p>
+                    }
+                  </div>
+                }
+
+                <ion-button expand="block" class="medisync-action" [disabled]="!canDownload(selectedInvoice())" (click)="downloadPdf(selectedInvoice()!)">
+                  <ion-icon slot="start" name="download-outline"></ion-icon>
+                  Descargar PDF
+                </ion-button>
+              </div>
+            }
+          </ion-content>
+        </ng-template>
+      </ion-modal>
+
+      <ion-toast [isOpen]="isToastOpen()" [message]="toastMessage()" duration="5000" position="top" (didDismiss)="isToastOpen.set(false)"></ion-toast>
     </ion-content>
   `,
 })
@@ -88,11 +186,25 @@ export class InvoicesPage implements OnInit {
     totalCount = computed(() => this.invoices().length);
     pendingCount = computed(() => this.invoices().filter(invoice => this.normalizeState(invoice.estado).includes('pendient')).length);
 
-    constructor(private api: ApiService, private auth: AuthService) {
-        addIcons({ documentTextOutline });
+    isModalOpen = signal(false);
+    selectedInvoice = signal<PatientInvoice | null>(null);
+    isToastOpen = signal(false);
+    toastMessage = signal('');
+
+    constructor(
+        private api: ApiService,
+        private auth: AuthService,
+        private pdfService: PdfService,
+        private zone: NgZone
+    ) {
+        addIcons({ documentTextOutline, closeOutline, downloadOutline });
     }
 
     ngOnInit(): void {
+        this.loadInvoices();
+    }
+
+    ionViewWillEnter(): void {
         this.loadInvoices();
     }
 
@@ -157,4 +269,89 @@ export class InvoicesPage implements OnInit {
     normalizeState(value: string): string {
         return (value ?? '').toString().trim().toLowerCase();
     }
+
+    openDetail(invoice: PatientInvoice): void {
+        this.selectedInvoice.set(invoice);
+        this.isModalOpen.set(true);
+    }
+
+    closeModal(): void {
+        this.isModalOpen.set(false);
+        this.selectedInvoice.set(null);
+    }
+
+    canDownload(invoice: PatientInvoice | null): boolean {
+        if (!invoice) return false;
+        const normalized = this.normalizeState(invoice.estado);
+        if (normalized.includes('pendient')) return false;
+        if (invoice.anulada === true || normalized.includes('anulad')) return false;
+        return normalized.includes('pagad');
+    }
+
+    async downloadPdf(invoice: PatientInvoice): Promise<void> {
+        if (!this.canDownload(invoice)) {
+            this.toastMessage.set('La factura no está disponible para descarga.');
+            this.isToastOpen.set(true);
+            return;
+        }
+
+        // Feedback inmediato: el usuario sabe que algo está pasando
+        this.toastMessage.set('Generando PDF...');
+        this.isToastOpen.set(true);
+
+        try {
+            const patientName = this.auth.getStoredUserName();
+            const pdf = this.pdfService.generarFacturaPdf(invoice, patientName);
+            const fileName = `Factura-${invoice.numeroFactura}.pdf`;
+
+            if (Capacitor.isNativePlatform()) {
+                // Envolver getBase64 en un Promise con timeout de 15s para detectar cuelgues
+                const base64 = await new Promise<string>((resolve, reject) => {
+                    const timer = setTimeout(
+                        () => reject(new Error('Tiempo agotado generando el PDF (15 s)')),
+                        15000
+                    );
+                    try {
+                        pdf.getBase64((data: string) => {
+                            clearTimeout(timer);
+                            resolve(data);
+                        });
+                    } catch (syncErr) {
+                        clearTimeout(timer);
+                        reject(syncErr);
+                    }
+                });
+
+                // Escribir en Cache (no requiere permisos en ninguna versión de Android)
+                const result = await Filesystem.writeFile({
+                    path: fileName,
+                    data: base64,
+                    directory: Directory.Cache,
+                    recursive: true,
+                });
+
+                // Abrir el PDF con el visor nativo del dispositivo
+                await FileOpener.open({
+                    filePath: result.uri,
+                    contentType: 'application/pdf',
+                });
+
+                this.toastMessage.set('PDF listo. Abriendo visor...');
+                this.isToastOpen.set(true);
+
+            } else {
+                // Navegador / PWA
+                pdf.download(fileName);
+                this.toastMessage.set('PDF descargado correctamente.');
+                this.isToastOpen.set(true);
+            }
+
+        } catch (err: any) {
+            console.error('[PDF] Error:', err);
+            const msg = err?.message ?? 'No se pudo generar el PDF';
+            this.toastMessage.set(`Error: ${msg}`);
+            this.isToastOpen.set(true);
+        }
+    }
 }
+

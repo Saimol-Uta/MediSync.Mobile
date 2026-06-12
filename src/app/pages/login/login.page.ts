@@ -63,10 +63,10 @@ import { AuthService } from '../../core/services/auth.service';
 
             <div class="medisync-form-stack" style="gap: 0.5rem;">
               <ion-item class="medisync-field-item" style="--background: rgba(255,255,255,0.9);">
-                <ion-input label="Correo electrónico" labelPlacement="stacked" type="email" [(ngModel)]="correo" placeholder="ana.lucia.perez.demo01@medisync.local" style="font-weight: 500;"></ion-input>
+                <ion-input label="Correo electrónico" labelPlacement="stacked" type="email" [(ngModel)]="correo" placeholder="ana.lucia.perez.demo01@medisync.local" style="font-weight: 500;" autocomplete="off"></ion-input>
               </ion-item>
               <ion-item class="medisync-field-item" style="--background: rgba(255,255,255,0.9);">
-                <ion-input label="Contraseña" labelPlacement="stacked" type="password" [(ngModel)]="contrasena" placeholder="********" style="font-weight: 500;"></ion-input>
+                <ion-input label="Contraseña" labelPlacement="stacked" type="password" [(ngModel)]="contrasena" placeholder="********" style="font-weight: 500;" autocomplete="off"></ion-input>
               </ion-item>
             </div>
 
@@ -101,6 +101,13 @@ export class LoginPage {
     @ViewChild(IonContent) private content?: IonContent;
 
     constructor(private auth: AuthService, private router: Router) { }
+
+    ionViewWillEnter(): void {
+        this.correo = '';
+        this.contrasena = '';
+        this.error = '';
+        this.loading = false;
+    }
 
     ionViewDidEnter(): void {
         void this.content?.scrollToTop(0);
