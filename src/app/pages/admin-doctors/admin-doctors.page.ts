@@ -148,102 +148,98 @@ interface DoctorSpecialtyForm {
           <ion-content class="ion-padding medisync-page">
             <div class="medisync-stack" style="gap: 1rem; margin-top: 1rem; margin-bottom: 2rem;">
               
-              <!-- Campos Básicos -->
-              <div style="background: white; padding: 1.1rem; border-radius: 18px; border: 1px solid var(--medisync-border); display: flex; flex-direction: column; gap: 0.8rem;">
-                <h4 style="margin: 0; color: #0b1f3a; font-weight: 700; font-size: 1rem; border-bottom: 1.5px solid rgba(11,31,58,0.06); padding-bottom: 0.3rem;">Datos Personales</h4>
-                
-                <ion-item style="--background: transparent;" lines="none">
-                  <ion-input label="Cédula *" labelPlacement="stacked" [(ngModel)]="basicForm.cedula" placeholder="Ej. 1712345678" [readonly]="isEditMode()"></ion-input>
-                </ion-item>
-                
-                <ion-item style="--background: transparent;" lines="none">
-                  <ion-input label="Nombre Completo *" labelPlacement="stacked" [(ngModel)]="basicForm.nombre" placeholder="Ej. Dr. Carlos Andrade"></ion-input>
-                </ion-item>
+              <!-- Datos Personales -->
+              <h3 style="margin: 0.4rem 0 0.2rem 0; color: #0b1f3a; font-weight: 700; font-size: 1.15rem;">Datos Personales</h3>
+              
+              <ion-item style="--background: white; border-radius: 12px; border: 1px solid var(--medisync-border);">
+                <ion-input label="Cédula *" labelPlacement="stacked" [(ngModel)]="basicForm.cedula" placeholder="Ej. 1712345678" [readonly]="isEditMode()"></ion-input>
+              </ion-item>
+              
+              <ion-item style="--background: white; border-radius: 12px; border: 1px solid var(--medisync-border);">
+                <ion-input label="Nombre Completo *" labelPlacement="stacked" [(ngModel)]="basicForm.nombre" placeholder="Ej. Dr. Carlos Andrade"></ion-input>
+              </ion-item>
 
-                <ion-item style="--background: transparent;" lines="none">
-                  <ion-input label="Licencia Profesional" labelPlacement="stacked" [(ngModel)]="basicForm.licencia" placeholder="Ej. SENESCYT-1002-2342"></ion-input>
-                </ion-item>
+              <ion-item style="--background: white; border-radius: 12px; border: 1px solid var(--medisync-border);">
+                <ion-input label="Licencia Profesional" labelPlacement="stacked" [(ngModel)]="basicForm.licencia" placeholder="Ej. SENESCYT-1002-2342"></ion-input>
+              </ion-item>
 
-                <ion-item style="--background: transparent;" lines="none">
-                  <ion-input label="Consultorio Principal" labelPlacement="stacked" [(ngModel)]="basicForm.consultorio" placeholder="Ej. Consultorio 302 - Piso 3"></ion-input>
-                </ion-item>
+              <ion-item style="--background: white; border-radius: 12px; border: 1px solid var(--medisync-border);">
+                <ion-input label="Consultorio Principal" labelPlacement="stacked" [(ngModel)]="basicForm.consultorio" placeholder="Ej. Consultorio 302 - Piso 3"></ion-input>
+              </ion-item>
 
-                <ion-item style="--background: transparent;" lines="none">
-                  <ion-input label="Correo Electrónico *" labelPlacement="stacked" type="email" [(ngModel)]="basicForm.correo" placeholder="correo@medisync.local"></ion-input>
-                </ion-item>
+              <ion-item style="--background: white; border-radius: 12px; border: 1px solid var(--medisync-border);">
+                <ion-input label="Correo Electrónico *" labelPlacement="stacked" type="email" [(ngModel)]="basicForm.correo" placeholder="correo@medisync.local"></ion-input>
+              </ion-item>
 
-                <ion-item style="--background: transparent;" lines="none">
-                  <ion-input label="Teléfono de Contacto *" labelPlacement="stacked" type="tel" [(ngModel)]="basicForm.telefono" placeholder="Ej. 0998765432"></ion-input>
-                </ion-item>
+              <ion-item style="--background: white; border-radius: 12px; border: 1px solid var(--medisync-border);">
+                <ion-input label="Teléfono de Contacto *" labelPlacement="stacked" type="tel" [(ngModel)]="basicForm.telefono" placeholder="Ej. 0998765432"></ion-input>
+              </ion-item>
 
-                @if (!isEditMode()) {
-                  <ion-item style="--background: transparent;" lines="none">
-                    <ion-input label="Contraseña (Opcional)" labelPlacement="stacked" type="password" [(ngModel)]="basicForm.contrasena" placeholder="Dejar en blanco para asignar default"></ion-input>
-                  </ion-item>
-                }
-              </div>
+              @if (!isEditMode()) {
+                <ion-item style="--background: white; border-radius: 12px; border: 1px solid var(--medisync-border);">
+                  <ion-input label="Contraseña (Opcional)" labelPlacement="stacked" type="password" [(ngModel)]="basicForm.contrasena" placeholder="Dejar en blanco para asignar default"></ion-input>
+                </ion-item>
+              }
 
               <!-- Especialidades y Horarios -->
-              <div style="background: white; padding: 1.1rem; border-radius: 18px; border: 1px solid var(--medisync-border); display: flex; flex-direction: column; gap: 0.8rem;">
-                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1.5px solid rgba(11,31,58,0.06); padding-bottom: 0.3rem;">
-                  <h4 style="margin: 0; color: #0b1f3a; font-weight: 700; font-size: 1rem;">Especialidades Asociadas</h4>
-                  <ion-button size="small" fill="outline" (click)="addSpecialtyToDoctor()" style="margin: 0;">
-                    <ion-icon name="add-circle-outline" slot="start"></ion-icon>
-                    Agregar
-                  </ion-button>
-                </div>
-
-                @if (selectedSpecialties().length === 0) {
-                  <p style="margin: 0.5rem 0; font-size: 0.85rem; color: var(--medisync-text-soft); font-style: italic; text-align: center;">Agregue al menos una especialidad para el médico.</p>
-                }
-
-                @for (espItem of selectedSpecialties(); track $index; let espIdx = $index) {
-                  <div style="background: rgba(241, 245, 249, 0.6); padding: 0.8rem; border-radius: 14px; border: 1px solid rgba(148, 163, 184, 0.15); margin-bottom: 0.6rem; display: flex; flex-direction: column; gap: 0.5rem;">
-                    <div style="display: flex; justify-content: space-between; align-items: center;">
-                      <span style="font-weight: 700; font-size: 0.85rem; color: #0b1f3a;">Especialidad #{{ espIdx + 1 }}</span>
-                      <ion-button size="small" color="danger" fill="clear" (click)="removeSpecialtyFromDoctor(espIdx)" style="margin: 0;">
-                        <ion-icon name="trash-bin-outline" slot="icon-only"></ion-icon>
-                      </ion-button>
-                    </div>
-
-                    <ion-item style="--background: white; border-radius: 8px;" lines="none">
-                      <ion-select label="Especialidad *" labelPlacement="stacked" [(ngModel)]="espItem.idEspecialidad" placeholder="Seleccionar">
-                        @for (opt of availableSpecialties(); track opt.id) {
-                          <ion-select-option [value]="opt.id">{{ opt.nombre }}</ion-select-option>
-                        }
-                      </ion-select>
-                    </ion-item>
-
-                    <div style="display: grid; grid-template-columns: 1fr; gap: 0.5rem;">
-                      <ion-item style="--background: white; border-radius: 8px;" lines="none">
-                        <ion-input label="Precio Consulta *" labelPlacement="stacked" type="number" [(ngModel)]="espItem.precio" placeholder="0.00"></ion-input>
-                      </ion-item>
-                    </div>
-
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
-                      <ion-item style="--background: white; border-radius: 8px;" lines="none">
-                        <ion-input label="Hora Inicio *" labelPlacement="stacked" type="time" [(ngModel)]="espItem.horaInicio"></ion-input>
-                      </ion-item>
-                      <ion-item style="--background: white; border-radius: 8px;" lines="none">
-                        <ion-input label="Hora Fin *" labelPlacement="stacked" type="time" [(ngModel)]="espItem.horaFin"></ion-input>
-                      </ion-item>
-                    </div>
-
-                    <ion-item style="--background: white; border-radius: 8px;" lines="none">
-                      <ion-select label="Días de Atención *" labelPlacement="stacked" multiple="true" [(ngModel)]="espItem.selectedDays" placeholder="Seleccione los días">
-                        <ion-select-option value="lun">Lunes</ion-select-option>
-                        <ion-select-option value="mar">Martes</ion-select-option>
-                        <ion-select-option value="mie">Miércoles</ion-select-option>
-                        <ion-select-option value="jue">Jueves</ion-select-option>
-                        <ion-select-option value="vie">Viernes</ion-select-option>
-                        <ion-select-option value="sab">Sábado</ion-select-option>
-                        <ion-select-option value="dom">Domingo</ion-select-option>
-                      </ion-select>
-                    </ion-item>
-                  </div>
-                }
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.8rem; margin-bottom: 0.2rem;">
+                <h3 style="margin: 0; color: #0b1f3a; font-weight: 700; font-size: 1.15rem;">Especialidades Asociadas</h3>
+                <ion-button size="small" fill="outline" (click)="addSpecialtyToDoctor()" style="margin: 0;">
+                  <ion-icon name="add-circle-outline" slot="start"></ion-icon>
+                  Agregar
+                </ion-button>
               </div>
 
+              @if (selectedSpecialties().length === 0) {
+                <div class="medisync-empty-state" style="padding: 1.5rem; background: white; border-radius: 12px; border: 1px dashed var(--medisync-border); text-align: center;">
+                  <p style="margin: 0; font-size: 0.85rem; color: var(--medisync-text-soft); font-style: italic;">Agregue al menos una especialidad para el médico.</p>
+                </div>
+              }
+
+              @for (espItem of selectedSpecialties(); track $index; let espIdx = $index) {
+                <div style="background: rgba(241, 245, 249, 0.6); padding: 1.1rem; border-radius: 16px; border: 1px solid var(--medisync-border); display: flex; flex-direction: column; gap: 0.8rem; margin-bottom: 0.5rem;">
+                  <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(11, 31, 58, 0.08); padding-bottom: 0.4rem;">
+                    <span style="font-weight: 700; font-size: 0.95rem; color: #0b1f3a;">Especialidad #{{ espIdx + 1 }}</span>
+                    <ion-button size="small" color="danger" fill="clear" (click)="removeSpecialtyFromDoctor(espIdx)" style="margin: 0;">
+                      <ion-icon name="trash-bin-outline" slot="icon-only"></ion-icon>
+                    </ion-button>
+                  </div>
+
+                  <ion-item style="--background: white; border-radius: 12px; border: 1px solid var(--medisync-border);">
+                    <ion-select label="Especialidad *" labelPlacement="stacked" [(ngModel)]="espItem.idEspecialidad" placeholder="Seleccionar">
+                      @for (opt of availableSpecialties(); track opt.id) {
+                        <ion-select-option [value]="opt.id">{{ opt.nombre }}</ion-select-option>
+                      }
+                    </ion-select>
+                  </ion-item>
+
+                  <ion-item style="--background: white; border-radius: 12px; border: 1px solid var(--medisync-border);">
+                    <ion-input label="Precio Consulta *" labelPlacement="stacked" type="number" [(ngModel)]="espItem.precio" placeholder="0.00"></ion-input>
+                  </ion-item>
+
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem;">
+                    <ion-item style="--background: white; border-radius: 12px; border: 1px solid var(--medisync-border);">
+                      <ion-input label="Hora Inicio *" labelPlacement="stacked" type="time" [(ngModel)]="espItem.horaInicio"></ion-input>
+                    </ion-item>
+                    <ion-item style="--background: white; border-radius: 12px; border: 1px solid var(--medisync-border);">
+                      <ion-input label="Hora Fin *" labelPlacement="stacked" type="time" [(ngModel)]="espItem.horaFin"></ion-input>
+                    </ion-item>
+                  </div>
+
+                  <ion-item style="--background: white; border-radius: 12px; border: 1px solid var(--medisync-border);">
+                    <ion-select label="Días de Atención *" labelPlacement="stacked" multiple="true" [(ngModel)]="espItem.selectedDays" placeholder="Seleccione los días">
+                      <ion-select-option value="lun">Lunes</ion-select-option>
+                      <ion-select-option value="mar">Martes</ion-select-option>
+                      <ion-select-option value="mie">Miércoles</ion-select-option>
+                      <ion-select-option value="jue">Jueves</ion-select-option>
+                      <ion-select-option value="vie">Viernes</ion-select-option>
+                      <ion-select-option value="sab">Sábado</ion-select-option>
+                      <ion-select-option value="dom">Domingo</ion-select-option>
+                    </ion-select>
+                  </ion-item>
+                </div>
+              }
+              
               @if (submitError()) {
                 <p style="color: var(--ion-color-danger); font-size: 0.85rem; text-align: center; margin: 0;">{{ submitError() }}</p>
               }
